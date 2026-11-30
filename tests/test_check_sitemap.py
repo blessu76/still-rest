@@ -46,6 +46,15 @@ class CheckSitemap(unittest.TestCase):
     def test_committed_sitemap_is_clean(self):
         self.assertEqual(self.errs(), [])
 
+    def test_duplicate_loc_is_reported(self):
+        loc = check_sitemap.SITE + "/privacy/"
+        sitemap = (self.tmp / "sitemap.xml").read_text(encoding="utf-8")
+        loc_start = sitemap.index(f"<loc>{loc}</loc>")
+        row_start = sitemap.rindex("<url>", 0, loc_start)
+        row_end = sitemap.index("</url>", loc_start) + len("</url>")
+        self.edit("</urlset>", sitemap[row_start:row_end] + "\n</urlset>")
+        self.assertEqual(self.errs(), [f"{loc}: duplicate <loc>"])
+
     def test_committed_sitemap_has_exactly_the_twelve_languages(self):
         root = check_sitemap.ET.parse(REPO / "sitemap.xml").getroot()
         rows = {u.findtext("s:loc", namespaces=check_sitemap.NS): u for u in root.findall("s:url", check_sitemap.NS)}

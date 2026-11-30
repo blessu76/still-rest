@@ -9,6 +9,7 @@ Offline checks:
   2. Home: / (x-default) and /<lang>/ for all 12 languages are listed (static pages, no ?lang=), plus /<lang>/faq/ and
      /<lang>/about/ for all 12 languages, plus /privacy/ and /terms/.
   3. Every listed URL has a built page in this repo (<path>/index.html), and no listed URL carries a query string.
+     Each <loc> must be unique.
   4. hreflang (every <url> that has alternates): lists itself (the root only is the x-default) + x-default; every hreflang
      target is itself a <loc> in the sitemap; references are reciprocal (if A lists B under lang L, B lists A under A's lang).
   5. lastmod (SEO guide v1, P0-4): every <url> has one, a real date, never after today (--now, else the real KST clock); for a journal
@@ -113,6 +114,8 @@ def check(root, now=None):
     urls, lastmods = {}, {}
     for u in tree.getroot().findall("s:url", NS):
         loc = (u.findtext("s:loc", namespaces=NS) or "").strip()
+        if loc in urls:
+            errs.append("%s: duplicate <loc>" % loc)
         urls[loc] = [(l.get("hreflang"), l.get("href")) for l in u.findall("x:link", NS)]
         lastmods[loc] = (u.findtext("s:lastmod", namespaces=NS) or "").strip()
     want = expected_urls(root)
